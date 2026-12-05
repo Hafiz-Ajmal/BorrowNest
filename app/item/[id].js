@@ -1,20 +1,18 @@
 
 import {
+  View,
+  Text,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  View,
 } from 'react-native';
 
-
-import { currentUser } from '@/data/users';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useItems } from '@/context/ItemsContext';
+import { currentUser } from '@/data/users';
 
 const COLORS = {
   primary: '#25A995',
@@ -26,189 +24,152 @@ const COLORS = {
 };
 
 export default function ItemDetailsScreen() {
-  const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { id } = useLocalSearchParams();
 
-  // Get the ID from the dynamic URL.
   const itemId = Array.isArray(id) ? id[0] : id;
 
-  // Find the selected item in static data.
   const { items } = useItems();
+
   const item = items.find(
-    (currentItem) => currentItem.id === itemId
+    (currentItem) => String(currentItem.id) === String(itemId)
   );
 
-  // Handle browser refresh or direct URL access.
-  const handleBack = () => {
+  function goBack() {
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/');
+      router.replace('/(tabs)');
     }
-  };
+  }
 
-  // Handle invalid item IDs.
   if (!item) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.notFoundContainer}>
-          <Text style={styles.notFound}>
-            Item not found.
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.emptyState}>
+          <Text style={styles.title}>Item not found</Text>
+
+          <Text style={styles.subtitle}>
+            This listing may have been removed.
           </Text>
 
-          <Pressable onPress={handleBack}>
-            <Text style={styles.backText}>
-              Go Back
-            </Text>
+          <Pressable onPress={goBack} style={styles.button}>
+            <Text style={styles.buttonText}>Go Back</Text>
           </Pressable>
         </View>
       </SafeAreaView>
     );
   }
 
-  const isOwnItem = item.ownerId === currentUser.id;
+  const isOwner = item.ownerId === currentUser.id;
+  const isAvailable = item.status === 'Available';
+
+  function handleRequest() {
+    router.push({
+      pathname: '/request/new',
+      params: { itemId: String(item.id) },
+    });
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.container}>
 
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable
-            onPress={handleBack}
-            style={styles.backButton}
-          >
-            <SymbolView
-              name={{
-                ios: 'chevron.left',
-                android: 'arrow_back',
-                web: 'arrow_back',
-              }}
-              tintColor={COLORS.navy}
-              size={21}
-            />
+          {/* Back button */}
+          <Pressable onPress={goBack}>
+            <Text style={styles.backText}>← Back</Text>
           </Pressable>
 
-          <Text style={styles.headerTitle}>
-            Item Details
-          </Text>
+          {/* Item image */}
+          <Image
+            source={{ uri: item.image }}
+            style={styles.itemImage}
+            resizeMode="cover"
+          />
 
-          <View style={styles.headerSpacer} />
-        </View>
+          {/* Item information */}
+          <View style={styles.detailsCard}>
 
-        {/* Item Image */}
-        <Image
-          source={{ uri: item.image }}
-          style={styles.image}
-          resizeMode="cover"
-        />
+            <View style={styles.topRow}>
+              <Text style={styles.category}>
+                {item.category}
+              </Text>
 
-        {/* Main Content */}
-        <View style={styles.content}>
+              <View
+                style={[
+                  styles.statusBadge,
+                  isAvailable
+                    ? styles.availableBadge
+                    : styles.unavailableBadge,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    isAvailable
+                      ? styles.availableText
+                      : styles.unavailableText,
+                  ]}
+                >
+                  {item.status}
+                </Text>
+              </View>
+            </View>
 
-          {/* Availability */}
-          <View style={[
-            styles.statusBadge,
-            item.status !== 'Available' && styles.unavailableBadge,
-          ]}>
-            <Text style={[
-              styles.statusText,
-              item.status !== 'Available' && styles.unavailableText,
-            ]}>
-              {item.status}
+            <Text style={styles.itemName}>
+              {item.name}
             </Text>
-          </View>
 
-          {/* Item Information */}
-          <Text style={styles.category}>
-            {item.category}
-          </Text>
-
-          <Text style={styles.title}>
-            {item.name}
-          </Text>
-
-          <View style={styles.locationRow}>
-            <SymbolView
-              name={{
-                ios: 'mappin',
-                android: 'location_on',
-                web: 'location_on',
-              }}
-              tintColor={COLORS.secondary}
-              size={14}
-            />
-            <Text style={styles.location}>
+            <Text style={styles.community}>
               {item.community}, Lahore
             </Text>
-          </View>
 
-          <View style={styles.divider} />
+            <View style={styles.divider} />
 
-          {/* Description */}
-          <Text style={styles.sectionTitle}>
-            About this item
-          </Text>
-
-          <Text style={styles.description}>
-            {item.description ||
-              'No description available for this item.'}
-          </Text>
-
-          <View style={styles.divider} />
-
-          {/* Owner */}
-          <Text style={styles.sectionTitle}>
-            Listed by
-          </Text>
-
-          <View style={styles.ownerCard}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {item.owner.charAt(0)}
-              </Text>
-            </View>
-
-            <View style={styles.ownerInfo}>
-              <Text style={styles.ownerName}>
-                {item.owner}
-              </Text>
-
-              <Text style={styles.ownerSubtitle}>
-                Community member
-              </Text>
-            </View>
-
-          </View>
-
-          <View style={styles.divider} />
-
-          {/* Request to Borrow */}
-          <Pressable
-            disabled={item.status !== 'Available' || isOwnItem}
-            onPress={() => {
-              router.push(`/request/new?itemId=${item.id}`);
-            }}
-            style={[
-              styles.requestButton,
-              (item.status !== 'Available' || isOwnItem) &&
-              styles.disabledButton,
-            ]}
-          >
-            <Text style={styles.requestButtonText}>
-              {isOwnItem
-                ? 'Your Own Listing'
-                : item.status === 'Available'
-                  ? 'Request to Borrow'
-                  : 'Currently Unavailable'}
+            <Text style={styles.sectionTitle}>
+              Description
             </Text>
-          </Pressable>
 
-          <Text style={styles.note}>
-            Arrange the physical exchange directly
-            with the owner.
-          </Text>
+            <Text style={styles.description}>
+              {item.description}
+            </Text>
 
+            <View style={styles.divider} />
+
+            <Text style={styles.sectionTitle}>
+              Item Owner
+            </Text>
+
+            <Text style={styles.owner}>
+              {item.owner}
+            </Text>
+
+            {/* Request button */}
+            {isOwner ? (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoText}>
+                  This is your listing.
+                </Text>
+              </View>
+            ) : isAvailable ? (
+              <Pressable
+                onPress={handleRequest}
+                style={styles.button}
+              >
+                <Text style={styles.buttonText}>
+                  Request to Borrow
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={styles.infoBox}>
+                <Text style={styles.infoText}>
+                  This item is currently unavailable.
+                </Text>
+              </View>
+            )}
+
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -216,202 +177,163 @@ export default function ItemDetailsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
 
-  header: {
-    height: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-  },
-
-  backButton: {
-    width: 38,
-    height: 38,
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.navy,
-  },
-
-  headerSpacer: {
-    width: 38,
-  },
-
-  image: {
+  container: {
     width: '100%',
-    height: 300,
+    maxWidth: 850,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 15,
+    paddingBottom: 35,
+  },
+
+  backText: {
+    color: COLORS.primary,
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 18,
+  },
+
+  itemImage: {
+    width: '100%',
+    height: 280,
+    borderRadius: 17,
     backgroundColor: '#E7EDF2',
   },
 
-  content: {
-    width: '100%',
-    maxWidth: 900,
-    alignSelf: 'center',
-    padding: 22,
-    paddingBottom: 40,
+  detailsCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 20,
+    marginTop: 18,
   },
 
-  statusBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#E5F8F1',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 9,
-    marginBottom: 15,
-  },
-
-  statusText: {
-    color: '#17845F',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  unavailableBadge: {
-    backgroundColor: '#FDECEC',
-  },
-
-  unavailableText: {
-    color: '#DC5555',
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
 
   category: {
     color: COLORS.primary,
     fontSize: 13,
     fontWeight: '700',
-    marginBottom: 8,
   },
 
-  title: {
+  statusBadge: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+
+  availableBadge: {
+    backgroundColor: '#E5F8F1',
+  },
+
+  unavailableBadge: {
+    backgroundColor: '#FFF3D9',
+  },
+
+  statusText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  availableText: {
+    color: '#17845F',
+  },
+
+  unavailableText: {
+    color: '#A66C13',
+  },
+
+  itemName: {
     color: COLORS.navy,
-    fontSize: 27,
+    fontSize: 25,
     fontWeight: '800',
+    marginTop: 15,
   },
 
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginTop: 12,
-  },
-
-  location: {
-    fontSize: 14,
+  community: {
     color: COLORS.secondary,
+    fontSize: 13,
+    marginTop: 8,
   },
 
   divider: {
     height: 1,
     backgroundColor: COLORS.border,
-    marginVertical: 24,
+    marginVertical: 20,
   },
 
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '800',
     color: COLORS.navy,
-    marginBottom: 12,
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 9,
   },
 
   description: {
+    color: COLORS.secondary,
     fontSize: 14,
     lineHeight: 23,
+  },
+
+  owner: {
     color: COLORS.secondary,
+    fontSize: 14,
   },
 
-  ownerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: COLORS.white,
-    padding: 14,
-    borderRadius: 14,
-  },
-
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 24,
-    backgroundColor: '#DDF4EE',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  avatarText: {
-    fontSize: 19,
-    color: COLORS.primary,
-    fontWeight: '800',
-  },
-
-  ownerInfo: {
-    flex: 1,
-  },
-
-  ownerName: {
-    color: COLORS.navy,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-
-  ownerSubtitle: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    marginTop: 4,
-  },
-
-  requestButton: {
-    height: 54,
-    borderRadius: 14,
+  button: {
     backgroundColor: COLORS.primary,
-    justifyContent: 'center',
+    borderRadius: 12,
+    minHeight: 52,
     alignItems: 'center',
-    marginTop: 5,
+    justifyContent: 'center',
+    marginTop: 25,
   },
 
-  disabledButton: {
-    backgroundColor: '#AAB5BE',
-  },
-
-  pressedButton: {
-    opacity: 0.8,
-  },
-
-  requestButtonText: {
+  buttonText: {
     color: COLORS.white,
     fontSize: 15,
     fontWeight: '800',
   },
 
-  note: {
-    color: COLORS.secondary,
-    fontSize: 12,
-    textAlign: 'center',
-    marginTop: 12,
+  infoBox: {
+    backgroundColor: '#EAF0F7',
+    padding: 15,
+    borderRadius: 10,
+    marginTop: 22,
   },
 
-  notFoundContainer: {
-    padding: 24,
-  },
-
-  notFound: {
+  infoText: {
     color: COLORS.navy,
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 15,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '600',
   },
 
-  backText: {
-    color: COLORS.primary,
-    fontWeight: '700',
+  emptyState: {
+    flex: 1,
+    padding: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  title: {
+    color: COLORS.navy,
+    fontSize: 23,
+    fontWeight: '800',
+  },
+
+  subtitle: {
+    color: COLORS.secondary,
+    marginTop: 10,
   },
 });
