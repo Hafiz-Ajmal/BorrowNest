@@ -1,19 +1,26 @@
 
 import { useState } from 'react';
+
 import {
-    Image,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  useLocalSearchParams,
+  useRouter,
+} from 'expo-router';
+
+import { useRequests } from '@/context/RequestsContext';
 import items from '@/data/items';
+import { currentUser } from '@/data/users';
 
 const COLORS = {
   primary: '#25A995',
@@ -53,6 +60,8 @@ export default function RequestFormScreen() {
   const { itemId } = useLocalSearchParams();
   const router = useRouter();
 
+  const { addRequest } = useRequests();
+
   const selectedId = Array.isArray(itemId)
     ? itemId[0]
     : itemId;
@@ -68,7 +77,10 @@ export default function RequestFormScreen() {
 
   function handleSubmit() {
     setError('');
-    setSubmitted(false);
+
+    if (submitted) {
+      return;
+    }
 
     if (!returnDate.trim()) {
       setError('Please enter your requested return date.');
@@ -76,16 +88,36 @@ export default function RequestFormScreen() {
     }
 
     if (!isValidFutureDate(returnDate.trim())) {
-      setError('Enter a valid future date in YYYY-MM-DD format.');
+      setError(
+        'Enter a real future date in YYYY-MM-DD format.'
+      );
       return;
     }
 
-    if (!item || item.status !== 'Available') {
+    if (!item) {
+      setError('Item not found.');
+      return;
+    }
+
+    if (item.status !== 'Available') {
       setError('This item is currently unavailable.');
       return;
     }
 
-    // Static prototype: simulate successful submission.
+    if (item.ownerId === currentUser.id) {
+      setError('You cannot request to borrow your own item.');
+      return;
+    }
+
+    // Create one request shared by both participants.
+    addRequest({
+      itemId: item.id,
+      ownerId: item.ownerId,
+      borrowerId: currentUser.id,
+      returnDate: returnDate.trim(),
+      message: message.trim(),
+    });
+
     setSubmitted(true);
   }
 
@@ -102,6 +134,8 @@ export default function RequestFormScreen() {
       </SafeAreaView>
     );
   }
+
+  const isOwnItem = item.ownerId === currentUser.id;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -128,7 +162,7 @@ export default function RequestFormScreen() {
             Tell the owner when you plan to return this item.
           </Text>
 
-          {/* Selected Item */}
+          {/* Selected item */}
           <Text style={styles.sectionTitle}>
             Selected Item
           </Text>
@@ -159,7 +193,7 @@ export default function RequestFormScreen() {
             </View>
           </View>
 
-          {/* Return Date */}
+          {/* Return date */}
           <View style={styles.formSection}>
             <Text style={styles.label}>
               Requested Return Date *
@@ -170,7 +204,6 @@ export default function RequestFormScreen() {
               onChangeText={(value) => {
                 setReturnDate(value);
                 setError('');
-                setSubmitted(false);
               }}
               placeholder="YYYY-MM-DD"
               placeholderTextColor="#94A3B0"
@@ -182,7 +215,7 @@ export default function RequestFormScreen() {
             </Text>
           </View>
 
-          {/* Optional Message */}
+          {/* Optional message */}
           <View style={styles.formSection}>
             <Text style={styles.label}>
               Message to Owner
@@ -190,11 +223,8 @@ export default function RequestFormScreen() {
 
             <TextInput
               value={message}
-              onChangeText={(value) => {
-                setMessage(value);
-                setSubmitted(false);
-              }}
-              placeholder="Tell the owner why you need this item... (optional)"
+              onChangeText={setMessage}
+              placeholder="Tell the owner why you need this item..."
               placeholderTextColor="#94A3B0"
               multiline
               numberOfLines={4}
@@ -206,9 +236,7 @@ export default function RequestFormScreen() {
           {/* Error */}
           {error !== '' && (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>
-                {error}
-              </Text>
+              <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
 
@@ -220,19 +248,38 @@ export default function RequestFormScreen() {
               </Text>
 
               <Text style={styles.successText}>
-                Your borrowing request has been simulated.
-                No request has been saved to a database.
+                Your request is now Pending. You can find it
+                under Outgoing Requests.
               </Text>
+
+              <Pressable
+                onPress={() =>
+                  router.replace('/(tabs)/requests?tab=outgoing')
+                }
+                style={styles.viewRequestsButton}
+              >
+                <Text style={styles.viewRequestsText}>
+                  View My Requests
+                </Text>
+              </Pressable>
             </View>
           )}
 
           {/* Submit */}
           <Pressable
             onPress={handleSubmit}
-            style={styles.submitButton}
+            disabled={submitted || isOwnItem}
+            style={[
+              styles.submitButton,
+              (submitted || isOwnItem) && styles.disabledButton,
+            ]}
           >
             <Text style={styles.submitText}>
-              Submit Request
+              {isOwnItem
+                ? 'Your Own Listing'
+                : submitted
+                  ? 'Request Submitted'
+                  : 'Submit Request'}
             </Text>
           </Pressable>
 
@@ -420,6 +467,20 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
+  viewRequestsButton: {
+    backgroundColor: COLORS.white,
+    padding: 11,
+    borderRadius: 9,
+    alignSelf: 'flex-start',
+    marginTop: 14,
+  },
+
+  viewRequestsText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+
   submitButton: {
     height: 54,
     backgroundColor: COLORS.primary,
@@ -427,6 +488,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 25,
+  },
+
+  disabledButton: {
+    backgroundColor: '#AAB5BE',
   },
 
   submitText: {

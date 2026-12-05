@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 
+
+import { currentUser } from '@/data/users';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -62,6 +64,8 @@ export default function ItemDetailsScreen() {
       </SafeAreaView>
     );
   }
+
+  const isOwnItem = item.ownerId === currentUser.id;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -180,20 +184,22 @@ export default function ItemDetailsScreen() {
 
           {/* Request to Borrow */}
           <Pressable
-            disabled={item.status !== 'Available'}
+            disabled={item.status !== 'Available' || isOwnItem}
             onPress={() => {
               router.push(`/request/new?itemId=${item.id}`);
             }}
-            style={({ pressed }) => [
+            style={[
               styles.requestButton,
-              item.status !== 'Available' && styles.disabledButton,
-              pressed && item.status === 'Available' && styles.pressedButton,
+              (item.status !== 'Available' || isOwnItem) &&
+              styles.disabledButton,
             ]}
           >
             <Text style={styles.requestButtonText}>
-              {item.status === 'Available'
-                ? 'Request to Borrow'
-                : 'Currently Unavailable'}
+              {isOwnItem
+                ? 'Your Own Listing'
+                : item.status === 'Available'
+                  ? 'Request to Borrow'
+                  : 'Currently Unavailable'}
             </Text>
           </Pressable>
 
