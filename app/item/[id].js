@@ -14,7 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import items from '@/data/items';
+import { useItems } from '@/context/ItemsContext';
 
 const COLORS = {
   primary: '#25A995',
@@ -33,6 +33,7 @@ export default function ItemDetailsScreen() {
   const itemId = Array.isArray(id) ? id[0] : id;
 
   // Find the selected item in static data.
+  const { items } = useItems();
   const item = items.find(
     (currentItem) => currentItem.id === itemId
   );

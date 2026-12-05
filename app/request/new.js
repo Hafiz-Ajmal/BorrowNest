@@ -19,7 +19,7 @@ import {
 } from 'expo-router';
 
 import { useRequests } from '@/context/RequestsContext';
-import items from '@/data/items';
+import { useItems } from '@/context/ItemsContext';
 import { currentUser } from '@/data/users';
 
 const COLORS = {
@@ -65,7 +65,7 @@ export default function RequestFormScreen() {
   const selectedId = Array.isArray(itemId)
     ? itemId[0]
     : itemId;
-
+  const { items } = useItems();
   const item = items.find(
     (currentItem) => currentItem.id === selectedId
   );

@@ -16,7 +16,7 @@ import {
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import items from '@/data/items';
+import { useItems } from '@/context/ItemsContext';
 
 const COLORS = {
   primary: '#25A995',
@@ -106,6 +106,7 @@ export default function HomeScreen() {
   const router = useRouter();
 
   // Filter items by selected category and search query.
+  const { items } = useItems();
   const filteredItems = items.filter((item) => {
     const matchesCategory =
       selectedCategory === 'All' ||

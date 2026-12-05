@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRequests } from '@/context/RequestsContext';
 
-import items from '@/data/items';
+import { useItems } from '@/context/ItemsContext';
 import { currentUser, users } from '@/data/users';
 
 const COLORS = {
@@ -66,6 +66,7 @@ function RequestCard({
   onViewItem,
   onRemove,
 }) {
+  const { items } = useItems();
   const item = items.find(
     (currentItem) => currentItem.id === request.itemId
   );
@@ -78,7 +79,7 @@ function RequestCard({
   const otherUserId = isIncoming
     ? request.borrowerId
     : request.ownerId;
-
+  
   const otherUser = users.find(
     (user) => user.id === otherUserId
   );
